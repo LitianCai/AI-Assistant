@@ -4,7 +4,16 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <!-- [ASSUMED] Local image name southline-supply-api. ContainerRegistry is unset so publish loads the image into the local Docker daemon and does not push to a registry. -->
+    <EnableSdkContainerSupport>true</EnableSdkContainerSupport>
+    <ContainerRepository>southline-supply-api</ContainerRepository>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- [ASSUMED] The container HTTPS port is 9443 so it does not use Assistant.Api port 7091 or the Northline container port 8443. An empty ASPNETCORE_HTTP_PORTS overrides the base image HTTP port so the container does not bind HTTP. -->
+    <ContainerEnvironmentVariable Include="ASPNETCORE_HTTP_PORTS" Value="" />
+    <ContainerPort Include="9443" Type="tcp" />
+  </ItemGroup>
 
   <ItemGroup>
     <InternalsVisibleTo Include="SouthlineSupply.Api.Tests" />

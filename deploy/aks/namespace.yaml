@@ -1,0 +1,7 @@
+# [ASSUMED] Namespace supply-demo holds both demo APIs on one cluster.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: supply-demo
+  labels:
+    app.kubernetes.io/part-of: supply-demo

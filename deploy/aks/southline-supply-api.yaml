@@ -1,0 +1,77 @@
+# [ASSUMED] Image tag latest. Registry glendevaiassistantacr.azurecr.io is a placeholder the deploy pipeline replaces with ACR_LOGIN_SERVER.
+# [ASSUMED] The cluster pulls the image with its own identity. This file has no pull secret.
+# One replica: the session store is in process memory.
+# GET /health is outside the session filter. In a container the app listens on https://+:9443, so the probes use HTTPS.
+# The Host header is localhost because AllowedHosts in appsettings is localhost.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: southline-supply-api
+  namespace: supply-demo
+  labels:
+    app.kubernetes.io/name: southline-supply-api
+    app.kubernetes.io/part-of: supply-demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: southline-supply-api
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: southline-supply-api
+        app.kubernetes.io/part-of: supply-demo
+    spec:
+      containers:
+        - name: southline-supply-api
+          image: glendevaiassistantacr.azurecr.io/southline-supply-api:latest
+          imagePullPolicy: Always
+          ports:
+            - name: https
+              containerPort: 9443
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: https
+              scheme: HTTPS
+              httpHeaders:
+                - name: Host
+                  value: localhost
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: https
+              scheme: HTTPS
+              httpHeaders:
+                - name: Host
+                  value: localhost
+            periodSeconds: 10
+          resources:
+            # [ASSUMED] Requests and limits for this demo process.
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: southline-supply-api
+  namespace: supply-demo
+  labels:
+    app.kubernetes.io/name: southline-supply-api
+    app.kubernetes.io/part-of: supply-demo
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: southline-supply-api
+  ports:
+    - name: https
+      port: 9443
+      targetPort: https

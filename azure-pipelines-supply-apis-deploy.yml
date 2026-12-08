@@ -1,0 +1,58 @@
+# [ASSUMED] This pipeline is started manually. It applies deploy/aks and does not create a cluster, registry, or resource group.
+# [ASSUMED] The Microsoft-hosted image is ubuntu-latest and includes kubectl.
+# [ASSUMED] Canada Central. The resource group name for this context is rg-assistant-api-dev-cac, supplied by AKS_RESOURCE_GROUP. No subscription id is stored in this file.
+# [ASSUMED] ACR_LOGIN_SERVER, AKS_RESOURCE_GROUP, and AKS_CLUSTER_NAME are pipeline variables. An unset variable is empty or left unexpanded, and either case skips the apply.
+# [ASSUMED] AZURE_SERVICE_CONNECTION is the Azure service connection name. It is not a subscription id.
+# [ASSUMED] Image tag latest, matching the manifests. The registry placeholder glendevaiassistantacr.azurecr.io is replaced with ACR_LOGIN_SERVER.
+# The build stays in azure-pipelines-supply-apis.yml. This file does not build images.
+
+trigger: none
+
+pr: none
+
+pool:
+  vmImage: ubuntu-latest
+
+steps:
+  - bash: |
+      set -euo pipefail
+      not_set() {
+        local value="$1"
+        local name="$2"
+        local dollar='$'
+        local marker="${dollar}(${name})"
+        [ -z "${value}" ] || [ "${value}" = "${marker}" ]
+      }
+      ready=true
+      if not_set "${ACR_LOGIN_SERVER-}" ACR_LOGIN_SERVER \
+        || not_set "${AKS_RESOURCE_GROUP-}" AKS_RESOURCE_GROUP \
+        || not_set "${AKS_CLUSTER_NAME-}" AKS_CLUSTER_NAME \
+        || not_set "${AZURE_SERVICE_CONNECTION-}" AZURE_SERVICE_CONNECTION; then
+        ready=false
+        echo "ACR login server, AKS resource group, AKS cluster name, or the Azure service connection is not set. Skipping the apply."
+      fi
+      echo "##vso[task.setvariable variable=DeployReady]${ready}"
+    displayName: Check deploy variables
+    env:
+      ACR_LOGIN_SERVER: $(ACR_LOGIN_SERVER)
+      AKS_RESOURCE_GROUP: $(AKS_RESOURCE_GROUP)
+      AKS_CLUSTER_NAME: $(AKS_CLUSTER_NAME)
+      AZURE_SERVICE_CONNECTION: $(AZURE_SERVICE_CONNECTION)
+
+  - task: AzureCLI@2
+    displayName: Apply the supply API manifests
+    condition: and(succeeded(), eq(variables['DeployReady'], 'true'))
+    inputs:
+      azureSubscription: $(AZURE_SERVICE_CONNECTION)
+      scriptType: bash
+      scriptLocation: inlineScript
+      inlineScript: |
+        set -euo pipefail
+        sed -i "s|glendevaiassistantacr.azurecr.io|${ACR_LOGIN_SERVER}|g" deploy/aks/*.yaml
+        az aks get-credentials --resource-group "${AKS_RESOURCE_GROUP}" --name "${AKS_CLUSTER_NAME}" --overwrite-existing
+        kubectl apply -f deploy/aks/namespace.yaml
+        kubectl apply -f deploy/aks/northline-supply-api.yaml -f deploy/aks/southline-supply-api.yaml -f deploy/aks/ingress.yaml
+    env:
+      ACR_LOGIN_SERVER: $(ACR_LOGIN_SERVER)
+      AKS_RESOURCE_GROUP: $(AKS_RESOURCE_GROUP)
+      AKS_CLUSTER_NAME: $(AKS_CLUSTER_NAME)

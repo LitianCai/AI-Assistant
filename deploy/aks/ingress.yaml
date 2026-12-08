@@ -1,0 +1,38 @@
+# [ASSUMED] One Ingress routes by host. northline.supply.example and southline.supply.example are placeholders, not production DNS names.
+# [ASSUMED] The annotations are nginx-compatible, including the AKS Application Routing add-on. ingressClassName is omitted so the cluster default class is used.
+# [ASSUMED] Public TLS is the annotation placeholder below. This file stores no certificate, secret, or Key Vault id.
+# Both containers serve only HTTPS. Both apps allow Host localhost, so every backend on this Ingress uses that upstream host.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: supply-apis
+  namespace: supply-demo
+  labels:
+    app.kubernetes.io/name: supply-apis
+    app.kubernetes.io/part-of: supply-demo
+  annotations:
+    ingress.placeholder/tls-certificate: placeholder
+    nginx.ingress.kubernetes.io/backend-protocol: HTTPS
+    nginx.ingress.kubernetes.io/upstream-vhost: localhost
+spec:
+  rules:
+    - host: northline.supply.example
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: northline-supply-api
+                port:
+                  number: 8443
+    - host: southline.supply.example
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: southline-supply-api
+                port:
+                  number: 9443
