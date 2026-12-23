@@ -10,9 +10,9 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- [ASSUMED] The container HTTPS port is 9443 so it does not use Assistant.Api port 7091 or the Northline container port 8443. An empty ASPNETCORE_HTTP_PORTS overrides the base image HTTP port so the container does not bind HTTP. -->
-    <ContainerEnvironmentVariable Include="ASPNETCORE_HTTP_PORTS" Value="" />
-    <ContainerPort Include="9443" Type="tcp" />
+    <!-- [ASSUMED] The container HTTP port is 8080. Azure Container Apps terminates TLS. ASPNETCORE_HTTP_PORTS 8080 matches the listen port. -->
+    <ContainerEnvironmentVariable Include="ASPNETCORE_HTTP_PORTS" Value="8080" />
+    <ContainerPort Include="8080" Type="tcp" />
   </ItemGroup>
 
   <ItemGroup>

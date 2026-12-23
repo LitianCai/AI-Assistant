@@ -3,12 +3,12 @@ using NorthlineSupply.Api;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// [ASSUMED] Local runs stay on http://localhost:5080. In a container, listen on https://+:8443.
-// [ASSUMED] The container TLS certificate is supplied by the host. This project does not store one.
+// [ASSUMED] Local runs stay on http://localhost:5080. In a container, listen on http://+:8080.
+// [ASSUMED] Azure Container Apps terminates TLS and forwards to this port. This project does not store a TLS certificate.
 // DOTNET_RUNNING_IN_CONTAINER is set by the official .NET images. Local runs leave it unset.
 if (string.Equals(Environment.GetEnvironmentVariable("DOTNET_RUNNING_IN_CONTAINER"), "true", StringComparison.OrdinalIgnoreCase))
 {
-    builder.WebHost.UseUrls("https://+:8443");
+    builder.WebHost.UseUrls("http://+:8080");
 }
 else
 {

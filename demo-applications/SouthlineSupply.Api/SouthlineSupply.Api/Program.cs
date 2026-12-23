@@ -4,11 +4,11 @@ using SouthlineSupply.Api;
 var builder = WebApplication.CreateBuilder(args);
 
 // [ASSUMED] Port 5090 keeps Southline off Northline's API (5080) and the assistant API (7091).
-// [ASSUMED] In a container, listen on https://+:9443. The TLS certificate is supplied by the host. This project does not store one.
+// [ASSUMED] In a container, listen on http://+:8080. Azure Container Apps terminates TLS and forwards to this port. This project does not store a TLS certificate.
 // DOTNET_RUNNING_IN_CONTAINER is set by the official .NET images. Local runs leave it unset.
 if (string.Equals(Environment.GetEnvironmentVariable("DOTNET_RUNNING_IN_CONTAINER"), "true", StringComparison.OrdinalIgnoreCase))
 {
-    builder.WebHost.UseUrls("https://+:9443");
+    builder.WebHost.UseUrls("http://+:8080");
 }
 else
 {
